@@ -1,25 +1,29 @@
-# Project Goal
+## Project: Task Collaboration Hub
+A real-time collaborative task management app.
+Core features: auth, multi-step forms, server state, WebSocket, perf, tests.
 
-This project is a Next.js-based frontend portfolio project for strengthening practical frontend skills for job change preparation.
+## Architecture
+- Feature-based folder structure: `src/features/{auth,tasks,workspace}/`
+- Each feature: `components/`, `hooks/`, `api/`, `types/`, `tests/`
+- Shared: `src/components/ui/`, `src/lib/`, `src/hooks/`
 
-## Priorities
-- Use Next.js App Router and TypeScript
-- Prefer maintainable architecture over quick fixes
-- Separate UI, business logic, and API logic
-- Use reusable components
-- Focus on interview-ready implementation quality
-- Consider performance, accessibility, and scalability
+## Testing Strategy
+- Unit: custom hooks with renderHook + Vitest
+- Component: Testing Library (user-event over fireEvent)
+- Integration: React Query + MSW for API mocking
+- Avoid testing implementation details
 
-## Working Style
-For non-trivial tasks:
-1. explain the plan first
-2. list files to create or modify
-3. implement step by step
-4. summarize what changed and why
+## Performance Rules
+- Lists over 100 items must use virtualization (TanStack Virtual)
+- Use dynamic imports for route-level code splitting
+- Measure before optimizing (use React DevTools Profiler)
 
-## Preferred Stack
-- Next.js
-- TypeScript
-- Tailwind CSS
-- React Query
-- React Hook Form + Zod
+## Real-time Patterns
+- WebSocket connection managed in a singleton service
+- React Query `invalidateQueries` on WS events (not manual cache writes)
+- SSE as fallback for read-only streams
+
+## Auth Patterns  
+- NextAuth.js for session management
+- Middleware for route protection (not client-side redirects)
+- Role checks: server component > API route > client fallback

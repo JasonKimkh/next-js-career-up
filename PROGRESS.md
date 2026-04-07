@@ -1,0 +1,285 @@
+# Task Collaboration Hub — 구현 진행도
+
+> 상태 표시: `[ ]` 미시작 · `[~]` 진행 중 · `[x]` 완료 · `[!]` 블로커/이슈
+
+---
+
+## 전체 현황
+
+| 피처 | 진행률 | 상태 |
+|---|---|---|
+| 0. 프로젝트 셋업 | 100% | `[x]` |
+| 1. Auth 기반 | 0% | `[ ]` |
+| 2. Tasks CRUD | 0% | `[ ]` |
+| 3. Multi-step Form | 0% | `[ ]` |
+| 4. Realtime (WebSocket) | 0% | `[ ]` |
+| 5. Performance | 0% | `[ ]` |
+| 6. Tests | 0% | `[ ]` |
+
+---
+
+## Phase 0 — 프로젝트 셋업
+
+### 0-1. 환경 구성
+- [x] `npm install` — 의존성 설치
+- [x] `src/` 폴더 구조 생성 (feature-based)
+- [x] `tsconfig.json` 경로 별칭 설정 (`@/*` → `src/*`)
+- [x] 기존 `app/` → `src/app/` 마이그레이션
+- [x] `ARCHITECTURE.md` 작성
+- [x] `PROGRESS.md` 작성 (이 문서)
+
+### 0-2. 알려진 v16 Breaking Changes (코딩 전 필독)
+- [x] `params` / `cookies()` 는 **Promise** → 반드시 `await`
+- [x] `middleware.ts` **deprecated** → `proxy.ts` 로 교체
+- [x] Turbopack이 기본 번들러 (webpack config 있으면 빌드 실패)
+- [x] 동기 Request API 완전 제거 (비동기만 허용)
+
+---
+
+## Phase 1 — Auth 기반
+
+> **목표:** 이메일/비밀번호 로그인, JWT 세션 쿠키, 라우트 보호
+> **승인됨:** 2026-04-07
+> **의존성 미설치:** `jose`, `zod` → 구현 전 설치 필요
+
+### 1-1. 패키지 설치
+- [ ] `jose` 설치 — JWT encrypt/decrypt (Edge 호환)
+- [ ] `zod` 설치 — Server Action 폼 유효성 검사
+
+### 1-2. 타입 정의
+- [ ] `src/features/auth/types/index.ts`
+  - [ ] `Role` — `'admin' | 'member' | 'guest'`
+  - [ ] `User` — id, email, name, role
+  - [ ] `SessionPayload` — userId, role, expiresAt (JWT payload)
+  - [ ] `AuthSession` — verifySession 반환 타입
+  - [ ] `LoginFormState` — useActionState 상태 타입
+
+### 1-3. 세션 라이브러리
+- [ ] `src/lib/session.ts`
+  - [ ] `encrypt(payload)` — jose SignJWT, HS256, 7일 만료
+  - [ ] `decrypt(token)` — jose jwtVerify, 실패 시 null 반환
+  - [ ] `createSession(userId, role)` — encrypt 후 `await cookies()` 로 HttpOnly 쿠키 설정
+  - [ ] `updateSession()` — 만료 시간 갱신 (슬라이딩 세션)
+  - [ ] `deleteSession()` — 쿠키 삭제
+
+### 1-4. DAL (Data Access Layer)
+- [ ] `src/lib/auth.ts`
+  - [ ] `import 'server-only'` 선언
+  - [ ] `verifySession()` — `React.cache` 래핑, 쿠키 → decrypt → 미인증 시 redirect
+  - [ ] `getUser()` — `React.cache` 래핑, verifySession 호출 후 user 반환 (placeholder)
+
+### 1-5. Server Actions
+- [ ] `src/features/auth/actions/index.ts`
+  - [ ] `login(state, formData)` — Zod 유효성 검사 → 자격증명 확인(placeholder) → createSession → redirect `/tasks`
+  - [ ] `logout()` — deleteSession → redirect `/login`
+
+### 1-6. 라우트 보호 (proxy)
+- [ ] `src/features/auth/proxy.ts` — 세션 검사 헬퍼 (proxy.ts에서 호출)
+- [ ] `src/proxy.ts` — `/tasks`, `/workspace` 보호, 미인증 시 `/login` 리다이렉트
+- [ ] `src/middleware.ts` 삭제 (deprecated)
+- [ ] `src/features/auth/middleware.ts` 삭제 (deprecated)
+
+### 1-7. API 라우트 정리
+- [ ] `src/app/api/auth/[...nextauth]/route.ts` — NextAuth 미사용으로 placeholder 정리
+
+### 1-8. 로그인 UI
+- [ ] `src/features/auth/components/LoginForm.tsx`
+  - [ ] `'use client'` 선언
+  - [ ] email / password 입력 필드 (Tailwind 스타일)
+  - [ ] `useActionState(login, undefined)` 연결
+  - [ ] 로딩 중 버튼 비활성화 (`pending`)
+  - [ ] 필드별 에러 메시지 표시
+- [ ] `src/app/(auth)/login/page.tsx` — LoginForm 렌더링
+
+### 1-9. 환경 변수
+- [ ] `.env.local` 생성
+  - [ ] `SESSION_SECRET` — 32바이트 랜덤 키
+
+### 1-10. ARCHITECTURE.md 업데이트
+- [ ] Auth 섹션: NextAuth 제거 → custom JWT 세션 반영
+- [ ] `middleware` → `proxy` 용어 교체
+
+---
+
+## Phase 2 — Tasks CRUD
+
+> **목표:** 태스크 생성/조회/수정/삭제, React Query 캐시 관리
+> **선행 조건:** Phase 1 완료
+
+### 2-1. 패키지 설치
+- [ ] `@tanstack/react-query` 설치
+- [ ] `@tanstack/react-query-devtools` 설치 (dev)
+
+### 2-2. React Query 셋업
+- [ ] `src/lib/query-client.ts` — QueryClient 설정 (staleTime, retry, errorHandler)
+- [ ] `src/app/layout.tsx` — QueryClientProvider 추가 (Client Component 래퍼 필요)
+
+### 2-3. 타입 정의
+- [ ] `src/features/tasks/types/index.ts`
+  - [ ] `TaskStatus` — `'todo' | 'in_progress' | 'done'`
+  - [ ] `TaskPriority` — `'low' | 'medium' | 'high'`
+  - [ ] `Task` — id, title, description, status, priority, assigneeId, workspaceId, createdAt, updatedAt
+  - [ ] `CreateTaskInput` / `UpdateTaskInput`
+
+### 2-4. Server Actions
+- [ ] `src/features/tasks/actions/index.ts`
+  - [ ] `createTask(state, formData)` — verifySession → Zod 검사 → DB(placeholder) → `revalidatePath('/tasks')`
+  - [ ] `updateTask(id, state, formData)` — verifySession → 소유권 확인 → 업데이트 → revalidate
+  - [ ] `deleteTask(id)` — verifySession → 소유권 확인 → 삭제 → revalidate
+  - [ ] `getTaskById(id)` — verifySession → 단건 조회
+
+### 2-5. React Query Hooks
+- [ ] `src/features/tasks/hooks/index.ts`
+  - [ ] `useTasks()` — GET `/api/tasks`, queryKey: `['tasks']`
+  - [ ] `useTask(id)` — GET `/api/tasks/:id`
+  - [ ] `useCreateTask()` — mutation, onSuccess: invalidateQueries
+  - [ ] `useUpdateTask()` — mutation, optimistic update
+  - [ ] `useDeleteTask()` — mutation, onSuccess: invalidateQueries
+
+### 2-6. API Route Handlers
+- [ ] `src/app/api/tasks/route.ts` — GET (목록), POST (생성)
+- [ ] `src/app/api/tasks/[id]/route.ts` — GET (단건), PATCH (수정), DELETE (삭제)
+
+### 2-7. UI 컴포넌트
+- [ ] `src/features/tasks/components/TaskCard.tsx` — 단일 태스크 카드 (상태 배지, 우선순위)
+- [ ] `src/features/tasks/components/TaskList.tsx` — 태스크 목록 (100개 초과 시 가상화 적용)
+- [ ] `src/features/tasks/components/TaskDetail.tsx` — 태스크 상세 뷰
+- [ ] `src/app/(dashboard)/tasks/page.tsx` — TaskList 렌더링
+- [ ] `src/app/(dashboard)/tasks/[id]/page.tsx` — TaskDetail 렌더링
+
+### 2-8. 공용 UI
+- [ ] `src/components/ui/Button.tsx`
+- [ ] `src/components/ui/Input.tsx`
+- [ ] `src/components/ui/Badge.tsx` — 상태/우선순위 표시용
+
+---
+
+## Phase 3 — Multi-step Form
+
+> **목표:** 태스크 생성 멀티스텝 폼 (React Hook Form + Zod)
+> **선행 조건:** Phase 2 완료
+
+### 3-1. 패키지 설치
+- [ ] `react-hook-form` 설치
+- [ ] `@hookform/resolvers` 설치 (Zod 연동)
+
+### 3-2. Zod 스키마
+- [ ] `src/features/tasks/types/schemas.ts`
+  - [ ] Step 1 스키마 — 기본 정보 (title, description, priority)
+  - [ ] Step 2 스키마 — 담당자, 마감일
+  - [ ] Step 3 스키마 — 검토 및 확인
+  - [ ] 전체 폼 스키마 (합성)
+
+### 3-3. 폼 컴포넌트
+- [ ] `src/features/tasks/components/TaskFormStep1.tsx` — 기본 정보
+- [ ] `src/features/tasks/components/TaskFormStep2.tsx` — 담당자/마감일
+- [ ] `src/features/tasks/components/TaskFormStep3.tsx` — 미리보기/확인
+- [ ] `src/features/tasks/components/TaskFormWizard.tsx` — 스텝 관리, 진행 표시줄, 이전/다음
+
+### 3-4. 폼 상태 관리
+- [ ] `src/features/tasks/hooks/useTaskForm.ts` — RHF useForm, 스텝별 trigger
+
+---
+
+## Phase 4 — Realtime (WebSocket)
+
+> **목표:** 태스크 변경사항 실시간 반영
+> **선행 조건:** Phase 2 완료
+
+### 4-1. WebSocket 서버
+- [ ] `src/app/api/ws/route.ts` — HTTP → WebSocket 업그레이드 구현
+- [ ] 이벤트 타입 정의: `task:created`, `task:updated`, `task:deleted`
+
+### 4-2. 타입 정의
+- [ ] `src/features/realtime/types/index.ts`
+  - [ ] `WSEventType`
+  - [ ] `WSMessage<T>`
+  - [ ] `TaskCreatedEvent`, `TaskUpdatedEvent`, `TaskDeletedEvent`
+
+### 4-3. WS 싱글톤 서비스
+- [ ] `src/features/realtime/ws-service.ts`
+  - [ ] 싱글톤 패턴으로 연결 1개 유지
+  - [ ] 자동 재연결 로직 (exponential backoff)
+  - [ ] 이벤트 구독/해제 인터페이스
+
+### 4-4. Hooks
+- [ ] `src/features/realtime/hooks/index.ts`
+  - [ ] `useWebSocket()` — 연결 상태, send 함수
+  - [ ] `useRealtimeTasks()` — WS 이벤트 수신 시 `queryClient.invalidateQueries(['tasks'])`
+
+### 4-5. UI 연동
+- [ ] `TaskList` 에 `useRealtimeTasks()` 연결
+- [ ] 연결 상태 표시 (연결됨/끊김 인디케이터)
+
+---
+
+## Phase 5 — Performance
+
+> **목표:** 가상화, 코드 스플리팅, 캐싱 최적화
+> **선행 조건:** Phase 2, 4 완료
+
+### 5-1. 패키지 설치
+- [ ] `@tanstack/react-virtual` 설치
+
+### 5-2. 가상화
+- [ ] `TaskList` — 아이템 100개 초과 감지 → TanStack Virtual 적용
+- [ ] 가상화 적용 전/후 React DevTools Profiler 측정 기록
+
+### 5-3. 코드 스플리팅
+- [ ] `TaskFormWizard` — `dynamic()` 으로 지연 로딩
+- [ ] `TaskDetail` — 라우트 레벨 dynamic import
+
+### 5-4. Next.js 캐싱
+- [ ] 태스크 목록 — `use cache` 디렉티브 적용 검토
+- [ ] `unstable_instant` — 태스크 라우트에 instant navigation 설정
+
+---
+
+## Phase 6 — Tests
+
+> **목표:** 핵심 훅·컴포넌트·통합 테스트 커버리지
+> **선행 조건:** Phase 1~4 완료
+
+### 6-1. 패키지 설치
+- [ ] `vitest` 설치
+- [ ] `@testing-library/react` 설치
+- [ ] `@testing-library/user-event` 설치
+- [ ] `msw` 설치 — API 모킹
+- [ ] `@vitejs/plugin-react` 설치
+
+### 6-2. 테스트 환경 설정
+- [ ] `vitest.config.ts` 작성
+- [ ] `src/tests/setup.ts` — MSW 서버 설정, cleanup
+
+### 6-3. Auth 테스트
+- [ ] `src/features/auth/tests/session.test.ts` — encrypt/decrypt 유닛 테스트
+- [ ] `src/features/auth/tests/login-form.test.tsx` — LoginForm 렌더링, 제출, 에러 표시
+
+### 6-4. Tasks 테스트
+- [ ] `src/features/tasks/tests/use-tasks.test.ts` — useTasks 훅 (MSW 모킹)
+- [ ] `src/features/tasks/tests/task-list.test.tsx` — TaskList 렌더링, 가상화 임계값
+- [ ] `src/features/tasks/tests/task-form.test.tsx` — 멀티스텝 폼 스텝 이동, 유효성 검사
+
+### 6-5. Realtime 테스트
+- [ ] `src/features/realtime/tests/ws-service.test.ts` — 싱글톤, 재연결 로직
+
+---
+
+## 이슈 / 결정 로그
+
+| 날짜 | 항목 | 내용 |
+|---|---|---|
+| 2026-04-07 | NextAuth 미설치 | `next-auth` 패키지 없음 확인. `jose` 기반 custom JWT 세션으로 대체 결정. |
+| 2026-04-07 | `middleware` deprecated | v16에서 `proxy.ts` 로 교체. `src/middleware.ts` 삭제 필요. |
+| 2026-04-07 | `params` / `cookies()` async | v16 breaking change. 모든 dynamic route page에서 `await params` 필수. |
+| 2026-04-07 | Turbopack 기본 활성화 | v16부터 `next dev` / `next build` 기본으로 Turbopack 사용. |
+
+---
+
+## 업데이트 방법
+
+```
+[ ]  →  [~]  작업 시작 시
+[~]  →  [x]  작업 완료 시
+[ ]  →  [!]  블로커 발생 시 (이슈 로그에 내용 추가)
+```

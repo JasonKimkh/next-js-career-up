@@ -1,3 +1,6 @@
+/* Global styles — imported by src/app/layout.tsx.
+   Tailwind v4 uses @import "tailwindcss" instead of the v3 @tailwind directives. */
+
 @import "tailwindcss";
 
 :root {
