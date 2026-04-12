@@ -1,4 +1,28 @@
-// Auth types — shared TypeScript types for the auth feature.
-// e.g. User, Session, Role, AuthError.
+export type Role = 'admin' | 'member' | 'guest'
 
-export type {}
+export interface User {
+  id: string
+  email: string
+  name: string
+  role: Role
+}
+
+export interface SessionPayload {
+  userId: string
+  role: Role
+  expiresAt: Date
+}
+
+export interface AuthSession {
+  userId: string
+  role: Role
+}
+
+export interface LoginFormState {
+  errors?: {
+    email?: string[]
+    password?: string[]
+    general?: string[]
+  }
+  message?: string
+}

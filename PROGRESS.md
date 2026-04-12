@@ -9,7 +9,7 @@
 | 피처 | 진행률 | 상태 |
 |---|---|---|
 | 0. 프로젝트 셋업 | 100% | `[x]` |
-| 1. Auth 기반 | 0% | `[ ]` |
+| 1. Auth 기반 | 100% | `[x]` |
 | 2. Tasks CRUD | 0% | `[ ]` |
 | 3. Multi-step Form | 0% | `[ ]` |
 | 4. Realtime (WebSocket) | 0% | `[ ]` |
@@ -43,61 +43,61 @@
 > **의존성 미설치:** `jose`, `zod` → 구현 전 설치 필요
 
 ### 1-1. 패키지 설치
-- [ ] `jose` 설치 — JWT encrypt/decrypt (Edge 호환)
-- [ ] `zod` 설치 — Server Action 폼 유효성 검사
+- [x] `jose` 설치 — JWT encrypt/decrypt (Edge 호환)
+- [x] `zod` 설치 — Server Action 폼 유효성 검사
 
 ### 1-2. 타입 정의
-- [ ] `src/features/auth/types/index.ts`
-  - [ ] `Role` — `'admin' | 'member' | 'guest'`
-  - [ ] `User` — id, email, name, role
-  - [ ] `SessionPayload` — userId, role, expiresAt (JWT payload)
-  - [ ] `AuthSession` — verifySession 반환 타입
-  - [ ] `LoginFormState` — useActionState 상태 타입
+- [x] `src/features/auth/types/index.ts`
+  - [x] `Role` — `'admin' | 'member' | 'guest'`
+  - [x] `User` — id, email, name, role
+  - [x] `SessionPayload` — userId, role, expiresAt (JWT payload)
+  - [x] `AuthSession` — verifySession 반환 타입
+  - [x] `LoginFormState` — useActionState 상태 타입
 
 ### 1-3. 세션 라이브러리
-- [ ] `src/lib/session.ts`
-  - [ ] `encrypt(payload)` — jose SignJWT, HS256, 7일 만료
-  - [ ] `decrypt(token)` — jose jwtVerify, 실패 시 null 반환
-  - [ ] `createSession(userId, role)` — encrypt 후 `await cookies()` 로 HttpOnly 쿠키 설정
-  - [ ] `updateSession()` — 만료 시간 갱신 (슬라이딩 세션)
-  - [ ] `deleteSession()` — 쿠키 삭제
+- [x] `src/lib/session.ts`
+  - [x] `encrypt(payload)` — jose SignJWT, HS256, 7일 만료
+  - [x] `decrypt(token)` — jose jwtVerify, 실패 시 null 반환
+  - [x] `createSession(userId, role)` — encrypt 후 `await cookies()` 로 HttpOnly 쿠키 설정
+  - [x] `updateSession()` — 만료 시간 갱신 (슬라이딩 세션)
+  - [x] `deleteSession()` — 쿠키 삭제
 
 ### 1-4. DAL (Data Access Layer)
-- [ ] `src/lib/auth.ts`
-  - [ ] `import 'server-only'` 선언
-  - [ ] `verifySession()` — `React.cache` 래핑, 쿠키 → decrypt → 미인증 시 redirect
-  - [ ] `getUser()` — `React.cache` 래핑, verifySession 호출 후 user 반환 (placeholder)
+- [x] `src/lib/auth.ts`
+  - [x] `import 'server-only'` 선언
+  - [x] `verifySession()` — `React.cache` 래핑, 쿠키 → decrypt → 미인증 시 redirect
+  - [x] `getUser()` — `React.cache` 래핑, verifySession 호출 후 user 반환 (placeholder)
 
 ### 1-5. Server Actions
-- [ ] `src/features/auth/actions/index.ts`
-  - [ ] `login(state, formData)` — Zod 유효성 검사 → 자격증명 확인(placeholder) → createSession → redirect `/tasks`
-  - [ ] `logout()` — deleteSession → redirect `/login`
+- [x] `src/features/auth/actions/index.ts`
+  - [x] `login(state, formData)` — Zod 유효성 검사 → 자격증명 확인(placeholder) → createSession → redirect `/tasks`
+  - [x] `logout()` — deleteSession → redirect `/login`
 
 ### 1-6. 라우트 보호 (proxy)
-- [ ] `src/features/auth/proxy.ts` — 세션 검사 헬퍼 (proxy.ts에서 호출)
-- [ ] `src/proxy.ts` — `/tasks`, `/workspace` 보호, 미인증 시 `/login` 리다이렉트
-- [ ] `src/middleware.ts` 삭제 (deprecated)
-- [ ] `src/features/auth/middleware.ts` 삭제 (deprecated)
+- [x] `src/features/auth/proxy.ts` — 세션 검사 헬퍼 (proxy.ts에서 호출)
+- [x] `src/proxy.ts` — `/tasks`, `/workspace` 보호, 미인증 시 `/login` 리다이렉트
+- [x] `src/middleware.ts` 삭제 (deprecated)
+- [x] `src/features/auth/middleware.ts` 삭제 (deprecated)
 
 ### 1-7. API 라우트 정리
-- [ ] `src/app/api/auth/[...nextauth]/route.ts` — NextAuth 미사용으로 placeholder 정리
+- [x] `src/app/api/auth/[...nextauth]/route.ts` — NextAuth 미사용으로 placeholder 정리
 
 ### 1-8. 로그인 UI
-- [ ] `src/features/auth/components/LoginForm.tsx`
-  - [ ] `'use client'` 선언
-  - [ ] email / password 입력 필드 (Tailwind 스타일)
-  - [ ] `useActionState(login, undefined)` 연결
-  - [ ] 로딩 중 버튼 비활성화 (`pending`)
-  - [ ] 필드별 에러 메시지 표시
-- [ ] `src/app/(auth)/login/page.tsx` — LoginForm 렌더링
+- [x] `src/features/auth/components/LoginForm.tsx`
+  - [x] `'use client'` 선언
+  - [x] email / password 입력 필드 (Tailwind 스타일)
+  - [x] `useActionState(login, undefined)` 연결
+  - [x] 로딩 중 버튼 비활성화 (`pending`)
+  - [x] 필드별 에러 메시지 표시
+- [x] `src/app/(auth)/login/page.tsx` — LoginForm 렌더링
 
 ### 1-9. 환경 변수
-- [ ] `.env.local` 생성
-  - [ ] `SESSION_SECRET` — 32바이트 랜덤 키
+- [x] `.env.local` 생성
+  - [x] `SESSION_SECRET` — 32바이트 랜덤 키
 
 ### 1-10. ARCHITECTURE.md 업데이트
-- [ ] Auth 섹션: NextAuth 제거 → custom JWT 세션 반영
-- [ ] `middleware` → `proxy` 용어 교체
+- [x] Auth 섹션: NextAuth 제거 → custom JWT 세션 반영
+- [x] `middleware` → `proxy` 용어 교체
 
 ---
 

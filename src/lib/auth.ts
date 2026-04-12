@@ -1,6 +1,30 @@
-// Auth library — NextAuth.js configuration and the `auth()` session helper.
-// `auth()` is wrapped with React.cache so multiple Server Components in one
-// request share the same memoized session without duplicate fetches.
-// Also exports GET/POST handlers consumed by src/app/api/auth/[...nextauth]/route.ts.
+import 'server-only'
+import { cache } from 'react'
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { decrypt } from '@/lib/session'
+import type { AuthSession, User } from '@/features/auth/types'
 
-export {}
+export const verifySession = cache(async (): Promise<AuthSession> => {
+  const cookieStore = await cookies()
+  const token = cookieStore.get('session')?.value
+
+  if (!token) redirect('/login')
+
+  const payload = await decrypt(token)
+  if (!payload) redirect('/login')
+
+  return { userId: payload.userId, role: payload.role }
+})
+
+// Placeholder: replace with real DB lookup when database is added
+export const getUser = cache(async (): Promise<User | null> => {
+  const session = await verifySession()
+
+  return {
+    id: session.userId,
+    email: 'user@example.com',
+    name: 'Demo User',
+    role: session.role,
+  }
+})

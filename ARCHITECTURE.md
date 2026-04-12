@@ -8,7 +8,7 @@
 | React | 19.2.4 |
 | Language | TypeScript 5 |
 | Styling | Tailwind CSS v4 |
-| Auth | NextAuth.js |
+| Auth | custom JWT 세션 (jose) |
 | Server State | React Query (TanStack Query) |
 | Form | React Hook Form + Zod |
 | Realtime | WebSocket |
@@ -22,7 +22,7 @@
 ```
 next-js-career-up/
 ├── src/
-│   ├── middleware.ts                        # 라우트 인증 가드 (진입점)
+│   ├── proxy.ts                             # 라우트 인증 가드 (진입점)
 │   │
 │   ├── app/                                 # Next.js App Router (라우팅 전용)
 │   │   ├── layout.tsx                       # 루트 레이아웃 (폰트, CSS, 전역 Provider)
@@ -44,12 +44,12 @@ next-js-career-up/
 │   │   │       └── page.tsx                 # /workspace
 │   │   │
 │   │   └── api/
-│   │       ├── auth/[...nextauth]/route.ts  # NextAuth 핸들러
+│   │       ├── auth/[...nextauth]/route.ts  # 미사용 (custom JWT 세션)
 │   │       └── ws/route.ts                  # WebSocket 업그레이드 엔드포인트
 │   │
 │   ├── features/                            # 기능별 모듈 (핵심 비즈니스 로직)
 │   │   ├── auth/
-│   │   │   ├── middleware.ts                # 세션 검사 로직
+│   │   │   ├── proxy.ts                    # 세션 검사 헬퍼 (src/proxy.ts에서 호출)
 │   │   │   ├── components/                  # LoginForm, SignupForm, LogoutButton
 │   │   │   ├── hooks/                       # useSession, useCurrentUser
 │   │   │   ├── actions/                     # 'use server': login, signup, logout
@@ -81,7 +81,7 @@ next-js-career-up/
 │   ├── hooks/                               # 공용 훅 (useDebounce, useMediaQuery ...)
 │   │
 │   └── lib/
-│       ├── auth.ts                          # NextAuth 설정, auth() 헬퍼
+│       ├── auth.ts                          # DAL — verifySession(), getUser()
 │       ├── query-client.ts                  # React Query 클라이언트 설정
 │       └── utils.ts                         # cn(), formatDate() 등 유틸
 │
@@ -144,7 +144,7 @@ Next.js 16의 데이터 변경은 **Server Functions**(`'use server'`)으로 처
 import { revalidatePath } from 'next/cache'
 
 export async function createTask(formData: FormData) {
-  const session = await auth()
+  const session = await verifySession()
   if (!session?.user) throw new Error('Unauthorized')
 
   // DB 저장 ...
@@ -167,14 +167,14 @@ export async function createTask(formData: FormData) {
 ```
 요청
   ↓
-src/middleware.ts              # 모든 요청을 가로챔
+src/proxy.ts                   # 모든 요청을 가로챔
   ↓
-features/auth/middleware.ts    # 세션 쿠키 검증
+features/auth/proxy.ts         # 세션 쿠키 검증
   ↓ (미인증)        ↓ (인증됨)
 /login 리다이렉트   (dashboard) 진입 허용
 ```
 
-- 인증 가드는 **middleware**에서만 처리. 클라이언트 리다이렉트 금지.
+- 인증 가드는 **proxy.ts**에서만 처리. 클라이언트 리다이렉트 금지.
 - 역할(Role) 체크 우선순위: Server Component → API Route → Client fallback
 
 ### 5. 실시간 (WebSocket)
@@ -218,7 +218,7 @@ queryClient.invalidateQueries()   ← 캐시 무효화로 UI 갱신
     │              └─ 느린 데이터 → <Suspense> + loading.tsx
     │
     └─ 쓰기 ──→ Server Action ('use server')
-                   ├─ auth() 세션 검증
+                   ├─ verifySession() 세션 검증
                    ├─ DB 변경
                    └─ revalidatePath / revalidateTag
                           └─ UI 자동 갱신
