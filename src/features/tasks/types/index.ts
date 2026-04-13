@@ -1,4 +1,41 @@
-// Task types — shared TypeScript types for the tasks feature.
-// e.g. Task, TaskStatus, TaskPriority, CreateTaskInput, UpdateTaskInput.
+export type TaskStatus = 'todo' | 'in_progress' | 'done'
+export type TaskPriority = 'low' | 'medium' | 'high'
 
-export type {}
+export interface Task {
+  id: string
+  title: string
+  description: string
+  status: TaskStatus
+  priority: TaskPriority
+  assigneeId: string | null
+  workspaceId: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateTaskInput {
+  title: string
+  description?: string
+  status?: TaskStatus
+  priority?: TaskPriority
+  assigneeId?: string
+  workspaceId?: string
+}
+
+export interface UpdateTaskInput {
+  title?: string
+  description?: string
+  status?: TaskStatus
+  priority?: TaskPriority
+  assigneeId?: string | null
+}
+
+export interface TaskFormState {
+  errors?: {
+    title?: string[]
+    description?: string[]
+    priority?: string[]
+    general?: string[]
+  }
+  message?: string
+}

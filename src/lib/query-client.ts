@@ -1,5 +1,12 @@
-// React Query client — creates and exports the shared QueryClient instance.
-// Used by the QueryClientProvider that wraps the app in the root layout.
-// Configure default staleTime, retry, and error handling here.
+import { QueryClient } from '@tanstack/react-query'
 
-export {}
+export function makeQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 60 * 1000, // 1 minute
+        retry: 1,
+      },
+    },
+  })
+}

@@ -1,5 +1,3 @@
-// Shared UI primitives — reusable, unstyled or lightly styled components.
-// e.g. Button, Input, Modal, Skeleton, Spinner.
-// These have no feature-specific logic; any feature can import from here.
-
-export {}
+export { Button } from './Button'
+export { Input } from './Input'
+export { Badge } from './Badge'

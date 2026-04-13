@@ -10,7 +10,7 @@
 |---|---|---|
 | 0. 프로젝트 셋업 | 100% | `[x]` |
 | 1. Auth 기반 | 100% | `[x]` |
-| 2. Tasks CRUD | 0% | `[ ]` |
+| 2. Tasks CRUD | 100% | `[x]` |
 | 3. Multi-step Form | 0% | `[ ]` |
 | 4. Realtime (WebSocket) | 0% | `[ ]` |
 | 5. Performance | 0% | `[ ]` |
@@ -107,50 +107,55 @@
 > **선행 조건:** Phase 1 완료
 
 ### 2-1. 패키지 설치
-- [ ] `@tanstack/react-query` 설치
-- [ ] `@tanstack/react-query-devtools` 설치 (dev)
+- [x] `@tanstack/react-query` 설치
+- [x] `@tanstack/react-query-devtools` 설치 (dev)
+- [x] `@tanstack/react-virtual` 설치 (TaskList 100개 초과 가상화 규칙)
 
 ### 2-2. React Query 셋업
-- [ ] `src/lib/query-client.ts` — QueryClient 설정 (staleTime, retry, errorHandler)
-- [ ] `src/app/layout.tsx` — QueryClientProvider 추가 (Client Component 래퍼 필요)
+- [x] `src/lib/query-client.ts` — QueryClient 설정 (staleTime 1분, retry 1)
+- [x] `src/components/providers.tsx` — Client Component 래퍼 (QueryClientProvider + DevTools)
+- [x] `src/app/layout.tsx` — Providers로 children 래핑
 
 ### 2-3. 타입 정의
-- [ ] `src/features/tasks/types/index.ts`
-  - [ ] `TaskStatus` — `'todo' | 'in_progress' | 'done'`
-  - [ ] `TaskPriority` — `'low' | 'medium' | 'high'`
-  - [ ] `Task` — id, title, description, status, priority, assigneeId, workspaceId, createdAt, updatedAt
-  - [ ] `CreateTaskInput` / `UpdateTaskInput`
+- [x] `src/features/tasks/types/index.ts`
+  - [x] `TaskStatus` — `'todo' | 'in_progress' | 'done'`
+  - [x] `TaskPriority` — `'low' | 'medium' | 'high'`
+  - [x] `Task` — id, title, description, status, priority, assigneeId, workspaceId, createdAt, updatedAt
+  - [x] `CreateTaskInput` / `UpdateTaskInput` / `TaskFormState`
 
 ### 2-4. Server Actions
-- [ ] `src/features/tasks/actions/index.ts`
-  - [ ] `createTask(state, formData)` — verifySession → Zod 검사 → DB(placeholder) → `revalidatePath('/tasks')`
-  - [ ] `updateTask(id, state, formData)` — verifySession → 소유권 확인 → 업데이트 → revalidate
-  - [ ] `deleteTask(id)` — verifySession → 소유권 확인 → 삭제 → revalidate
-  - [ ] `getTaskById(id)` — verifySession → 단건 조회
+- [x] `src/features/tasks/actions/index.ts`
+  - [x] `createTask(state, formData)` — verifySession → Zod 검사 → DB(placeholder) → `revalidatePath('/tasks')`
+  - [x] `updateTask(id, state, formData)` — verifySession → 존재 확인 → 업데이트 → revalidate
+  - [x] `deleteTask(id)` — verifySession → 삭제 → revalidate
+  - [x] `getTaskByIdAction(id)` / `getTasksAction()` — verifySession → 조회
+- [x] `src/lib/db.ts` — 인메모리 태스크 스토어 (DB 연동 전 placeholder, 시드 데이터 5건)
 
 ### 2-5. React Query Hooks
-- [ ] `src/features/tasks/hooks/index.ts`
-  - [ ] `useTasks()` — GET `/api/tasks`, queryKey: `['tasks']`
-  - [ ] `useTask(id)` — GET `/api/tasks/:id`
-  - [ ] `useCreateTask()` — mutation, onSuccess: invalidateQueries
-  - [ ] `useUpdateTask()` — mutation, optimistic update
-  - [ ] `useDeleteTask()` — mutation, onSuccess: invalidateQueries
+- [x] `src/features/tasks/hooks/index.ts`
+  - [x] `useTasks()` — GET `/api/tasks`, queryKey: `['tasks']`
+  - [x] `useTask(id)` — GET `/api/tasks/:id`
+  - [x] `useCreateTask()` — POST mutation, onSuccess: invalidateQueries
+  - [x] `useUpdateTask()` — PATCH mutation, optimistic update + rollback on error
+  - [x] `useDeleteTask()` — DELETE mutation, onSuccess: invalidateQueries
 
 ### 2-6. API Route Handlers
-- [ ] `src/app/api/tasks/route.ts` — GET (목록), POST (생성)
-- [ ] `src/app/api/tasks/[id]/route.ts` — GET (단건), PATCH (수정), DELETE (삭제)
+- [x] `src/app/api/tasks/route.ts` — GET (목록), POST (생성)
+- [x] `src/app/api/tasks/[id]/route.ts` — GET (단건), PATCH (수정), DELETE (삭제)
 
 ### 2-7. UI 컴포넌트
-- [ ] `src/features/tasks/components/TaskCard.tsx` — 단일 태스크 카드 (상태 배지, 우선순위)
-- [ ] `src/features/tasks/components/TaskList.tsx` — 태스크 목록 (100개 초과 시 가상화 적용)
-- [ ] `src/features/tasks/components/TaskDetail.tsx` — 태스크 상세 뷰
-- [ ] `src/app/(dashboard)/tasks/page.tsx` — TaskList 렌더링
-- [ ] `src/app/(dashboard)/tasks/[id]/page.tsx` — TaskDetail 렌더링
+- [x] `src/features/tasks/components/TaskCard.tsx` — 단일 태스크 카드 (상태 배지, 우선순위)
+- [x] `src/features/tasks/components/TaskList.tsx` — 태스크 목록 (100개 초과 시 TanStack Virtual 가상화)
+- [x] `src/features/tasks/components/TaskDetail.tsx` — 태스크 상세 + 인라인 수정 폼
+- [x] `src/features/tasks/components/CreateTaskForm.tsx` — 태스크 생성 토글 폼 (Server Action 연결)
+- [x] `src/app/(dashboard)/tasks/page.tsx` — TaskList 렌더링
+- [x] `src/app/(dashboard)/tasks/[id]/page.tsx` — TaskDetail 렌더링
 
 ### 2-8. 공용 UI
-- [ ] `src/components/ui/Button.tsx`
-- [ ] `src/components/ui/Input.tsx`
-- [ ] `src/components/ui/Badge.tsx` — 상태/우선순위 표시용
+- [x] `src/components/ui/Button.tsx` — variant(primary/secondary/danger/ghost), size, loading 상태
+- [x] `src/components/ui/Input.tsx` — label, error 메시지 지원
+- [x] `src/components/ui/Badge.tsx` — 상태/우선순위 표시용
+- [x] `src/lib/utils.ts` — `cn()`, `formatDate()` 구현
 
 ---
 
@@ -273,6 +278,8 @@
 | 2026-04-07 | `middleware` deprecated | v16에서 `proxy.ts` 로 교체. `src/middleware.ts` 삭제 필요. |
 | 2026-04-07 | `params` / `cookies()` async | v16 breaking change. 모든 dynamic route page에서 `await params` 필수. |
 | 2026-04-07 | Turbopack 기본 활성화 | v16부터 `next dev` / `next build` 기본으로 Turbopack 사용. |
+| 2026-04-13 | react-virtual Phase 2 선설치 | CLAUDE.md 규칙("100개 초과 → 가상화 필수")에 따라 TaskList에 즉시 적용. Phase 5에서 재측정만 진행. |
+| 2026-04-13 | 인메모리 DB 모듈 싱글톤 | `src/lib/db.ts` 모듈 변수로 태스크 저장. HMR/재시작 시 초기화됨. 실제 DB 연동 시 교체 대상. |
 
 ---
 
