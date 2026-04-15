@@ -9,6 +9,7 @@ export interface Task {
   priority: TaskPriority
   assigneeId: string | null
   workspaceId: string
+  dueDate?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -20,6 +21,7 @@ export interface CreateTaskInput {
   priority?: TaskPriority
   assigneeId?: string
   workspaceId?: string
+  dueDate?: string | null
 }
 
 export interface UpdateTaskInput {

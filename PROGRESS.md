@@ -11,7 +11,7 @@
 | 0. 프로젝트 셋업 | 100% | `[x]` |
 | 1. Auth 기반 | 100% | `[x]` |
 | 2. Tasks CRUD | 100% | `[x]` |
-| 3. Multi-step Form | 0% | `[ ]` |
+| 3. Multi-step Form | 100% | `[x]` |
 | 4. Realtime (WebSocket) | 0% | `[ ]` |
 | 5. Performance | 0% | `[ ]` |
 | 6. Tests | 0% | `[ ]` |
@@ -165,24 +165,24 @@
 > **선행 조건:** Phase 2 완료
 
 ### 3-1. 패키지 설치
-- [ ] `react-hook-form` 설치
-- [ ] `@hookform/resolvers` 설치 (Zod 연동)
+- [x] `react-hook-form` 설치
+- [x] `@hookform/resolvers` 설치 (Zod 연동)
 
 ### 3-2. Zod 스키마
-- [ ] `src/features/tasks/types/schemas.ts`
-  - [ ] Step 1 스키마 — 기본 정보 (title, description, priority)
-  - [ ] Step 2 스키마 — 담당자, 마감일
-  - [ ] Step 3 스키마 — 검토 및 확인
-  - [ ] 전체 폼 스키마 (합성)
+- [x] `src/features/tasks/types/schemas.ts`
+  - [x] Step 1 스키마 — 기본 정보 (title, description, priority)
+  - [x] Step 2 스키마 — 담당자, 마감일
+  - [x] Step 3 스키마 — 검토 및 확인 (review only, 별도 필드 없음)
+  - [x] 전체 폼 스키마 (`fullTaskSchema` = step1 + step2 merge)
 
 ### 3-3. 폼 컴포넌트
-- [ ] `src/features/tasks/components/TaskFormStep1.tsx` — 기본 정보
-- [ ] `src/features/tasks/components/TaskFormStep2.tsx` — 담당자/마감일
-- [ ] `src/features/tasks/components/TaskFormStep3.tsx` — 미리보기/확인
-- [ ] `src/features/tasks/components/TaskFormWizard.tsx` — 스텝 관리, 진행 표시줄, 이전/다음
+- [x] `src/features/tasks/components/TaskFormStep1.tsx` — 기본 정보
+- [x] `src/features/tasks/components/TaskFormStep2.tsx` — 담당자/마감일
+- [x] `src/features/tasks/components/TaskFormStep3.tsx` — 미리보기/확인
+- [x] `src/features/tasks/components/TaskFormWizard.tsx` — 스텝 관리, 진행 표시줄, 이전/다음
 
 ### 3-4. 폼 상태 관리
-- [ ] `src/features/tasks/hooks/useTaskForm.ts` — RHF useForm, 스텝별 trigger
+- [x] `src/features/tasks/hooks/useTaskForm.ts` — RHF useForm, 스텝별 trigger
 
 ---
 
@@ -280,6 +280,8 @@
 | 2026-04-07 | Turbopack 기본 활성화 | v16부터 `next dev` / `next build` 기본으로 Turbopack 사용. |
 | 2026-04-13 | react-virtual Phase 2 선설치 | CLAUDE.md 규칙("100개 초과 → 가상화 필수")에 따라 TaskList에 즉시 적용. Phase 5에서 재측정만 진행. |
 | 2026-04-13 | 인메모리 DB 모듈 싱글톤 | `src/lib/db.ts` 모듈 변수로 태스크 저장. HMR/재시작 시 초기화됨. 실제 DB 연동 시 교체 대상. |
+| 2026-04-15 | proxy.ts 함수명 수정 | `middleware` → `proxy` 로 export명 교체. v16 Turbopack이 `proxy` 또는 default export만 인식. |
+| 2026-04-15 | Task 타입에 dueDate 추가 | Step 2에서 마감일 입력을 받기 위해 `Task`, `CreateTaskInput`에 `dueDate?: string \| null` 추가. |
 
 ---
 

@@ -32,8 +32,9 @@ export async function POST(request: NextRequest) {
     description: body.description ?? '',
     status: body.status ?? 'todo',
     priority: body.priority ?? 'medium',
-    assigneeId: session.userId,
+    assigneeId: body.assigneeId ?? session.userId,
     workspaceId: body.workspaceId ?? 'ws-001',
+    dueDate: body.dueDate ?? null,
   })
 
   return Response.json(task, { status: 201 })
