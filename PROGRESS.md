@@ -12,7 +12,7 @@
 | 1. Auth 기반 | 100% | `[x]` |
 | 2. Tasks CRUD | 100% | `[x]` |
 | 3. Multi-step Form | 100% | `[x]` |
-| 4. Realtime (WebSocket) | 0% | `[ ]` |
+| 4. Realtime (WebSocket) | 100% | `[x]` |
 | 5. Performance | 0% | `[ ]` |
 | 6. Tests | 0% | `[ ]` |
 
@@ -190,53 +190,59 @@
 
 > **목표:** 태스크 변경사항 실시간 반영
 > **선행 조건:** Phase 2 완료
+> **완료:** 2026-04-21
 
-### 4-1. WebSocket 서버
-- [ ] `src/app/api/ws/route.ts` — HTTP → WebSocket 업그레이드 구현
-- [ ] 이벤트 타입 정의: `task:created`, `task:updated`, `task:deleted`
+### 4-1. WebSocket 서버 / SSE fallback
+- [x] `src/app/api/ws/route.ts` — SSE(Server-Sent Events) 스트림 구현 (Next.js App Router는 WS 업그레이드 미지원, SSE로 대체)
+- [x] 인증 확인 후 스트림 전송, 20초 keep-alive 주석
 
 ### 4-2. 타입 정의
-- [ ] `src/features/realtime/types/index.ts`
-  - [ ] `WSEventType`
-  - [ ] `WSMessage<T>`
-  - [ ] `TaskCreatedEvent`, `TaskUpdatedEvent`, `TaskDeletedEvent`
+- [x] `src/features/realtime/types/index.ts`
+  - [x] `WSEventType` — `task:created | task:updated | task:deleted | workspace:updated | ping | pong`
+  - [x] `WSBaseEvent`, `TaskCreatedEvent`, `TaskUpdatedEvent`, `TaskDeletedEvent`, `WorkspaceUpdatedEvent`
+  - [x] `WSMessage` — discriminated union
+  - [x] `WSConnectionStatus` — `connecting | connected | disconnected | error`
 
 ### 4-3. WS 싱글톤 서비스
-- [ ] `src/features/realtime/ws-service.ts`
-  - [ ] 싱글톤 패턴으로 연결 1개 유지
-  - [ ] 자동 재연결 로직 (exponential backoff)
-  - [ ] 이벤트 구독/해제 인터페이스
+- [x] `src/features/realtime/ws-service.ts`
+  - [x] `WebSocketService` 클래스, 모듈 레벨 `wsService` 싱글톤 export
+  - [x] Exponential backoff 재연결 (1s 시작 → 최대 30s)
+  - [x] 25초 간격 ping/pong 연결 유지
+  - [x] `subscribe` / `onStatusChange` 구독/해제 인터페이스
 
 ### 4-4. Hooks
-- [ ] `src/features/realtime/hooks/index.ts`
-  - [ ] `useWebSocket()` — 연결 상태, send 함수
-  - [ ] `useRealtimeTasks()` — WS 이벤트 수신 시 `queryClient.invalidateQueries(['tasks'])`
+- [x] `src/features/realtime/hooks/index.ts`
+  - [x] `useWebSocket(url)` — WS 연결 시작, 연결 상태 반환
+  - [x] `useRealtimeTasks()` — task 이벤트 수신 시 `queryClient.invalidateQueries` 호출
+  - [x] `useWSStatus()` — 새 연결 없이 상태만 읽기
 
 ### 4-5. UI 연동
-- [ ] `TaskList` 에 `useRealtimeTasks()` 연결
-- [ ] 연결 상태 표시 (연결됨/끊김 인디케이터)
+- [x] `src/features/realtime/components/RealtimeProvider.tsx` — 대시보드 레이아웃에 WS 연결 제공
+- [x] `src/features/realtime/components/WSStatusBadge.tsx` — 연결 상태 인디케이터 (애니메이션 점)
+- [x] `src/app/(dashboard)/layout.tsx` — `RealtimeProvider` 래핑
+- [x] `src/app/(dashboard)/tasks/page.tsx` — `WSStatusBadge` 헤더에 배치
 
 ---
 
 ## Phase 5 — Performance
 
-> **목표:** 가상화, 코드 스플리팅, 캐싱 최적화
+> **목표:** 코드 스플리팅, 캐싱 최적화 (가상화는 Phase 2에서 선완료)
 > **선행 조건:** Phase 2, 4 완료
 
-### 5-1. 패키지 설치
-- [ ] `@tanstack/react-virtual` 설치
+### 5-1. 가상화 (Phase 2에서 선완료)
+- [x] `@tanstack/react-virtual` 설치
+- [x] `TaskList` — 100개 초과 시 TanStack Virtual 자동 적용 (`VIRTUALIZE_THRESHOLD = 100`)
 
-### 5-2. 가상화
-- [ ] `TaskList` — 아이템 100개 초과 감지 → TanStack Virtual 적용
-- [ ] 가상화 적용 전/후 React DevTools Profiler 측정 기록
-
-### 5-3. 코드 스플리팅
-- [ ] `TaskFormWizard` — `dynamic()` 으로 지연 로딩
+### 5-2. 코드 스플리팅
+- [ ] `TaskFormWizard` — `dynamic()` 으로 지연 로딩 (모달 형태 → 초기 번들에서 제외)
 - [ ] `TaskDetail` — 라우트 레벨 dynamic import
 
-### 5-4. Next.js 캐싱
-- [ ] 태스크 목록 — `use cache` 디렉티브 적용 검토
-- [ ] `unstable_instant` — 태스크 라우트에 instant navigation 설정
+### 5-3. Next.js 캐싱
+- [ ] 태스크 목록 API — `use cache` 디렉티브 적용 검토
+- [ ] 태스크 라우트 — instant navigation 설정
+
+### 5-4. 측정
+- [ ] React DevTools Profiler로 최적화 전/후 렌더링 횟수 비교 기록
 
 ---
 
@@ -282,6 +288,9 @@
 | 2026-04-13 | 인메모리 DB 모듈 싱글톤 | `src/lib/db.ts` 모듈 변수로 태스크 저장. HMR/재시작 시 초기화됨. 실제 DB 연동 시 교체 대상. |
 | 2026-04-15 | proxy.ts 함수명 수정 | `middleware` → `proxy` 로 export명 교체. v16 Turbopack이 `proxy` 또는 default export만 인식. |
 | 2026-04-15 | Task 타입에 dueDate 추가 | Step 2에서 마감일 입력을 받기 위해 `Task`, `CreateTaskInput`에 `dueDate?: string \| null` 추가. |
+| 2026-04-21 | Next.js App Router WS 미지원 | App Router는 HTTP→WS 업그레이드를 지원하지 않음. `/api/ws` 라우트를 SSE fallback으로 구현. 실제 WS 서버는 별도 프로세스(ws 패키지 등) 필요. |
+| 2026-04-21 | WS 싱글톤 클라이언트 설계 | 컴포넌트 리렌더링마다 새 연결이 열리는 것을 방지하기 위해 모듈 레벨 싱글톤 패턴 채택. `wsService` 인스턴스는 앱 생명주기 동안 유지. |
+| 2026-04-21 | RealtimeProvider 위치 결정 | WS 연결은 대시보드 레이아웃에서 1번만 시작. `useRealtimeTasks`는 connected 상태일 때만 마운트해 불필요한 구독 방지. |
 
 ---
 

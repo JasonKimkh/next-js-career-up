@@ -45,7 +45,7 @@ next-js-career-up/
 │   │   │
 │   │   └── api/
 │   │       ├── auth/[...nextauth]/route.ts  # 미사용 (custom JWT 세션)
-│   │       └── ws/route.ts                  # WebSocket 업그레이드 엔드포인트
+│   │       └── ws/route.ts                  # SSE 스트림 (WS fallback)
 │   │
 │   ├── features/                            # 기능별 모듈 (핵심 비즈니스 로직)
 │   │   ├── auth/
@@ -71,9 +71,10 @@ next-js-career-up/
 │   │   │   └── tests/
 │   │   │
 │   │   └── realtime/
-│   │       ├── ws-service.ts                # WebSocket 싱글톤 서비스
-│   │       ├── hooks/                       # useWebSocket, useRealtimeTasks
-│   │       └── types/                       # WSMessage, WSEvent
+│   │       ├── ws-service.ts                # WebSocket 싱글톤 서비스 (자동 재연결)
+│   │       ├── components/                  # RealtimeProvider, WSStatusBadge
+│   │       ├── hooks/                       # useWebSocket, useRealtimeTasks, useWSStatus
+│   │       └── types/                       # WSMessage, WSConnectionStatus, 이벤트 타입들
 │   │
 │   ├── components/
 │   │   └── ui/                              # 공용 UI 컴포넌트 (Button, Input, Modal ...)
@@ -180,12 +181,20 @@ features/auth/proxy.ts         # 세션 쿠키 검증
 ### 5. 실시간 (WebSocket)
 
 ```
-features/realtime/ws-service.ts   ← WS 싱글톤 (연결 1개 유지)
-        ↓ 이벤트 수신
+app/(dashboard)/layout.tsx
+  └─ <RealtimeProvider>            ← 대시보드 진입 시 WS 연결 시작 (1회)
+        │
+        ▼
+features/realtime/ws-service.ts   ← WS 싱글톤 (연결 1개 유지, 자동 재연결)
+        │
+        ▼ 이벤트 수신 (task:created | task:updated | task:deleted)
 features/realtime/hooks/          ← useRealtimeTasks()
-        ↓
-queryClient.invalidateQueries()   ← 캐시 무효화로 UI 갱신
+        │
+        ▼
+queryClient.invalidateQueries()   ← 캐시 무효화 → UI 자동 갱신
 ```
+
+**SSE fallback:** `GET /api/ws` — Next.js App Router는 WS 업그레이드를 지원하지 않으므로, 서버 → 클라이언트 단방향 스트림(SSE)을 fallback으로 제공한다. 실제 양방향 WS 서버는 별도 프로세스로 운영한다.
 
 > **규칙:** WS 이벤트 수신 시 캐시를 **직접 수정하지 않는다**. 반드시 `invalidateQueries()`로 서버 재요청을 트리거한다.
 
