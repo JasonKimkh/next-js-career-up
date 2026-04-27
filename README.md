@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Task Collaboration Hub
+
+A real-time collaborative task management app built with Next.js.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tech Stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Framework**: Next.js 16 (App Router)
+- **Auth**: NextAuth.js (jose)
+- **Server State**: TanStack Query v5
+- **Forms**: React Hook Form + Zod
+- **Realtime**: WebSocket (singleton service)
+- **Performance**: TanStack Virtual (lists > 100 items)
+- **Styling**: Tailwind CSS v4
 
-## Learn More
+## Testing
 
-To learn more about Next.js, take a look at the following resources:
+### Commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm test          # watch mode
+npm run test:run  # single run (CI)
+npm run test:ui   # Vitest UI
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Stack
 
-## Deploy on Vercel
+- **Runner**: Vitest + jsdom
+- **Components**: Testing Library (`user-event` over `fireEvent`)
+- **API Mocking**: MSW v2
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Test Files
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| File | Type | Covers |
+|---|---|---|
+| `src/features/tasks/tests/useTaskForm.test.ts` | Unit | step navigation, per-step validation, reset |
+| `src/features/tasks/tests/useTasks.test.tsx` | Integration | useTasks, useTask, useCreateTask, useDeleteTask |
+| `src/features/tasks/tests/TaskCard.test.tsx` | Component | render, delete interaction, pending state |
+| `src/features/realtime/tests/useWSStatus.test.ts` | Unit | status sync, unmount cleanup |
+
+### Shared Utilities (`src/tests/`)
+
+- `setup.ts` — MSW server lifecycle (beforeAll / afterEach / afterAll)
+- `msw/handlers.ts` — default handlers for `GET/POST/PATCH/DELETE /api/tasks`
+- `msw/server.ts` — MSW node server
+- `utils.tsx` — `renderWithQuery`, `createWrapper` (isolated QueryClient per test)
+
+## Project Structure
+
+```
+src/
+├── app/                  # Next.js App Router pages & API routes
+│   ├── (auth)/           # /login, /signup
+│   └── (dashboard)/      # /tasks, /workspace
+├── features/
+│   ├── auth/             # NextAuth, LoginForm, session
+│   ├── tasks/            # CRUD, multi-step form, React Query hooks
+│   └── realtime/         # WebSocket service, hooks, components
+├── components/ui/        # Button, Input, Badge
+├── lib/                  # db, auth, query-client, utils
+└── tests/                # shared test infrastructure
+```
