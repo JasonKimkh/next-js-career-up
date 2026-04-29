@@ -10,11 +10,13 @@
 |---|---|---|
 | 0. 프로젝트 셋업 | 100% | `[x]` |
 | 1. Auth 기반 | 100% | `[x]` |
+| 1b. Signup 회원가입 | 100% | `[x]` |
 | 2. Tasks CRUD | 100% | `[x]` |
 | 3. Multi-step Form | 100% | `[x]` |
 | 4. Realtime (WebSocket) | 100% | `[x]` |
-| 5. Performance | 0% | `[ ]` |
-| 6. Tests | 0% | `[ ]` |
+| 5. Performance | 25% | `[~]` |
+| 6. Tests | 100% | `[x]` |
+| 7. Workspace 기능 | 100% | `[x]` |
 
 ---
 
@@ -89,6 +91,7 @@
   - [x] `useActionState(login, undefined)` 연결
   - [x] 로딩 중 버튼 비활성화 (`pending`)
   - [x] 필드별 에러 메시지 표시
+  - [x] 회원가입 링크 추가 (`/signup`)
 - [x] `src/app/(auth)/login/page.tsx` — LoginForm 렌더링
 
 ### 1-9. 환경 변수
@@ -98,6 +101,30 @@
 ### 1-10. ARCHITECTURE.md 업데이트
 - [x] Auth 섹션: NextAuth 제거 → custom JWT 세션 반영
 - [x] `middleware` → `proxy` 용어 교체
+
+---
+
+## Phase 1b — Signup 회원가입
+
+> **목표:** 이메일/비밀번호/이름 회원가입 폼, 비밀번호 확인, Zod 교차 검증
+> **완료:** 2026-04-29
+
+### 1b-1. 타입 추가
+- [x] `src/features/auth/types/index.ts` — `SignupFormState` 추가 (name / email / password / confirmPassword / general 에러 필드)
+
+### 1b-2. Server Action
+- [x] `src/features/auth/actions/index.ts` — `signup(state, formData)`
+  - [x] `SignupSchema` — `z.object().refine()` 비밀번호 일치 교차 검증
+  - [x] 이메일 중복 확인 (placeholder)
+  - [x] `createSession('user-new', 'member')` 후 `/tasks` 리다이렉트
+
+### 1b-3. UI 컴포넌트
+- [x] `src/features/auth/components/SignupForm.tsx`
+  - [x] name / email / password / confirmPassword 4개 필드
+  - [x] 필드별 에러 메시지 표시
+  - [x] 로그인 페이지 링크 (`/login`)
+- [x] `src/features/auth/components/index.ts` — SignupForm export 추가
+- [x] `src/app/(auth)/signup/page.tsx` — SignupForm 렌더링
 
 ---
 
@@ -252,27 +279,76 @@
 > **선행 조건:** Phase 1~4 완료
 
 ### 6-1. 패키지 설치
-- [ ] `vitest` 설치
-- [ ] `@testing-library/react` 설치
-- [ ] `@testing-library/user-event` 설치
-- [ ] `msw` 설치 — API 모킹
-- [ ] `@vitejs/plugin-react` 설치
+- [x] `vitest` 설치
+- [x] `@testing-library/react` 설치
+- [x] `@testing-library/user-event` 설치
+- [x] `msw` 설치 — API 모킹
+- [x] `@vitejs/plugin-react` 설치
 
 ### 6-2. 테스트 환경 설정
-- [ ] `vitest.config.ts` 작성
-- [ ] `src/tests/setup.ts` — MSW 서버 설정, cleanup
+- [x] `vitest.config.ts` 작성
+- [x] `src/tests/setup.ts` — MSW 서버 라이프사이클 (beforeAll/afterEach/afterAll)
+- [x] `src/tests/msw/handlers.ts` — GET/POST/PATCH/DELETE `/api/tasks` 핸들러
+- [x] `src/tests/utils.tsx` — `renderWithQuery`, `createWrapper` (QueryClient 테스트별 격리)
 
-### 6-3. Auth 테스트
-- [ ] `src/features/auth/tests/session.test.ts` — encrypt/decrypt 유닛 테스트
-- [ ] `src/features/auth/tests/login-form.test.tsx` — LoginForm 렌더링, 제출, 에러 표시
+### 6-3. Tasks 훅 테스트
+- [x] `src/features/tasks/tests/useTaskForm.test.ts` — Unit: 스텝 이동, 스텝별 검증, reset
+- [x] `src/features/tasks/tests/useTasks.test.tsx` — Integration: useTasks, useTask, useCreateTask, useDeleteTask (MSW)
 
-### 6-4. Tasks 테스트
-- [ ] `src/features/tasks/tests/use-tasks.test.ts` — useTasks 훅 (MSW 모킹)
-- [ ] `src/features/tasks/tests/task-list.test.tsx` — TaskList 렌더링, 가상화 임계값
-- [ ] `src/features/tasks/tests/task-form.test.tsx` — 멀티스텝 폼 스텝 이동, 유효성 검사
+### 6-4. Tasks 컴포넌트 테스트
+- [x] `src/features/tasks/tests/TaskCard.test.tsx` — Component: 렌더링, 삭제 인터랙션, pending 상태
 
 ### 6-5. Realtime 테스트
-- [ ] `src/features/realtime/tests/ws-service.test.ts` — 싱글톤, 재연결 로직
+- [x] `src/features/realtime/tests/useWSStatus.test.ts` — Unit: 상태 동기화, 언마운트 클린업
+
+---
+
+## Phase 7 — Workspace 기능
+
+> **목표:** 워크스페이스 설정, 멤버 목록 조회, 멤버 초대/제거
+> **완료:** 2026-04-29
+
+### 7-1. 타입 정의
+- [x] `src/features/workspace/types/index.ts`
+  - [x] `WorkspaceRole` — `'owner' | 'admin' | 'member' | 'guest'`
+  - [x] `Workspace` — id, name, description, ownerId, createdAt, updatedAt
+  - [x] `WorkspaceMember` — id, workspaceId, userId, name, email, role, joinedAt
+  - [x] `InviteInput` — email, role
+  - [x] `UpdateWorkspaceInput` — name?, description?
+  - [x] `WorkspaceSettingsState` / `InviteFormState` — useActionState 상태 타입
+
+### 7-2. API Route Handlers
+- [x] `src/app/api/workspace/route.ts` — GET (워크스페이스 조회), PATCH (이름/설명 수정)
+- [x] `src/app/api/workspace/members/route.ts` — GET (멤버 목록), POST (멤버 초대)
+- [x] `src/app/api/workspace/members/[memberId]/route.ts` — DELETE (멤버 제거)
+
+### 7-3. Server Actions
+- [x] `src/features/workspace/actions/index.ts`
+  - [x] `updateWorkspaceSettings(state, formData)` — Zod 검증 → PATCH `/api/workspace`
+  - [x] `inviteMember(state, formData)` — Zod 검증 → POST `/api/workspace/members` (409 중복 처리)
+
+### 7-4. React Query Hooks
+- [x] `src/features/workspace/hooks/index.ts`
+  - [x] `useWorkspace()` — GET `/api/workspace`, queryKey: `['workspace']`
+  - [x] `useWorkspaceMembers()` — GET `/api/workspace/members`, queryKey: `['workspace', 'members']`
+  - [x] `useUpdateWorkspace()` — PATCH mutation, onSuccess: invalidateQueries
+  - [x] `useInviteMember()` — POST mutation, 409 에러 처리, onSuccess: invalidateQueries
+  - [x] `useRemoveMember()` — DELETE mutation, onSuccess: invalidateQueries
+
+### 7-5. UI 컴포넌트
+- [x] `src/features/workspace/components/WorkspaceSettings.tsx`
+  - [x] `useActionState(updateWorkspaceSettings, ...)` 연결
+  - [x] 이름/설명 수정 폼, `defaultValue`로 서버 데이터 표시
+  - [x] 성공(green)/에러(red) 메시지 표시
+- [x] `src/features/workspace/components/MemberList.tsx`
+  - [x] `useWorkspaceMembers()` 훅 연결
+  - [x] 역할 배지 (소유자/관리자/멤버/게스트)
+  - [x] 소유자 제외 제거 버튼 (`useRemoveMember()`)
+- [x] `src/features/workspace/components/InviteForm.tsx`
+  - [x] `useActionState(inviteMember, ...)` 연결
+  - [x] 성공 시 `formRef.reset()` + `queryClient.invalidateQueries` 트리거
+- [x] `src/features/workspace/components/index.ts` — export 정리
+- [x] `src/app/(dashboard)/workspace/page.tsx` — 서버 컴포넌트에서 workspace fetch 후 렌더링
 
 ---
 
@@ -291,6 +367,10 @@
 | 2026-04-21 | Next.js App Router WS 미지원 | App Router는 HTTP→WS 업그레이드를 지원하지 않음. `/api/ws` 라우트를 SSE fallback으로 구현. 실제 WS 서버는 별도 프로세스(ws 패키지 등) 필요. |
 | 2026-04-21 | WS 싱글톤 클라이언트 설계 | 컴포넌트 리렌더링마다 새 연결이 열리는 것을 방지하기 위해 모듈 레벨 싱글톤 패턴 채택. `wsService` 인스턴스는 앱 생명주기 동안 유지. |
 | 2026-04-21 | RealtimeProvider 위치 결정 | WS 연결은 대시보드 레이아웃에서 1번만 시작. `useRealtimeTasks`는 connected 상태일 때만 마운트해 불필요한 구독 방지. |
+| 2026-04-29 | Signup 비밀번호 교차 검증 | `z.object().refine()`으로 password/confirmPassword 일치 검사. refine 경로를 `['confirmPassword']`로 지정해 해당 필드 에러로 표시. |
+| 2026-04-29 | InviteForm — invalidateQueries 이중 트리거 | Server Action(`inviteMember`) 성공 후 `useEffect`에서 `queryClient.invalidateQueries`를 추가로 호출. Server Action은 React Query 캐시를 알지 못하므로, 클라이언트 측에서 반드시 무효화 트리거 필요. |
+| 2026-04-29 | Workspace API — 인메모리 스토어 | `/api/workspace/members/route.ts`의 members 배열은 모듈 레벨 변수. HMR/재시작 시 초기화. 실제 DB 연동 시 교체 대상. tasks와 동일한 패턴. |
+| 2026-04-29 | WorkspacePage 서버 컴포넌트 fetch | `/workspace` 페이지는 Server Component에서 직접 `fetch('/api/workspace')`로 초기 데이터를 받아 `WorkspaceSettings`의 `defaultValue`에 전달. 클라이언트의 첫 렌더링 시 데이터가 이미 채워져 있음 (CLS 방지). |
 
 ---
 

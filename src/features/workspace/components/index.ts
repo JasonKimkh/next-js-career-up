@@ -1,4 +1,3 @@
-// Workspace components — UI for workspace management.
-// e.g. WorkspaceSettings, MemberList, InviteForm.
-
-export {}
+export { WorkspaceSettings } from './WorkspaceSettings'
+export { MemberList } from './MemberList'
+export { InviteForm } from './InviteForm'

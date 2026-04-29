@@ -45,15 +45,20 @@ next-js-career-up/
 │   │   │
 │   │   └── api/
 │   │       ├── auth/[...nextauth]/route.ts  # 미사용 (custom JWT 세션)
+│   │       ├── tasks/route.ts               # GET (목록), POST (생성)
+│   │       ├── tasks/[id]/route.ts          # GET, PATCH, DELETE (단건)
+│   │       ├── workspace/route.ts           # GET (조회), PATCH (수정)
+│   │       ├── workspace/members/route.ts   # GET (멤버 목록), POST (초대)
+│   │       ├── workspace/members/[memberId]/route.ts  # DELETE (멤버 제거)
 │   │       └── ws/route.ts                  # SSE 스트림 (WS fallback)
 │   │
 │   ├── features/                            # 기능별 모듈 (핵심 비즈니스 로직)
 │   │   ├── auth/
 │   │   │   ├── proxy.ts                    # 세션 검사 헬퍼 (src/proxy.ts에서 호출)
-│   │   │   ├── components/                  # LoginForm, SignupForm, LogoutButton
-│   │   │   ├── hooks/                       # useSession, useCurrentUser
+│   │   │   ├── components/                  # LoginForm, SignupForm
+│   │   │   ├── hooks/                       # useSession, useCurrentUser (stub)
 │   │   │   ├── actions/                     # 'use server': login, signup, logout
-│   │   │   ├── types/                       # User, Session, Role
+│   │   │   ├── types/                       # User, Session, Role, LoginFormState, SignupFormState
 │   │   │   └── tests/
 │   │   │
 │   │   ├── tasks/
@@ -65,9 +70,9 @@ next-js-career-up/
 │   │   │
 │   │   ├── workspace/
 │   │   │   ├── components/                  # WorkspaceSettings, MemberList, InviteForm
-│   │   │   ├── hooks/                       # useWorkspace, useWorkspaceMembers
-│   │   │   ├── actions/                     # 'use server': workspace CRUD
-│   │   │   ├── types/                       # Workspace, WorkspaceMember, Role
+│   │   │   ├── hooks/                       # useWorkspace, useWorkspaceMembers, useInviteMember, useRemoveMember
+│   │   │   ├── actions/                     # 'use server': updateWorkspaceSettings, inviteMember
+│   │   │   ├── types/                       # Workspace, WorkspaceMember, WorkspaceRole, InviteInput
 │   │   │   └── tests/
 │   │   │
 │   │   └── realtime/

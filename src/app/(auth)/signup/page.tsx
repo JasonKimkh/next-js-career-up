@@ -1,6 +1,5 @@
-// Signup page — renders the SignupForm from features/auth.
-// Route: /signup
+import { SignupForm } from '@/features/auth/components'
 
 export default function SignupPage() {
-  return <div>{/* <SignupForm /> */}</div>
+  return <SignupForm />
 }

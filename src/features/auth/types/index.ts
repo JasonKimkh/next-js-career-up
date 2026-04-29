@@ -26,3 +26,14 @@ export interface LoginFormState {
   }
   message?: string
 }
+
+export interface SignupFormState {
+  errors?: {
+    name?: string[]
+    email?: string[]
+    password?: string[]
+    confirmPassword?: string[]
+    general?: string[]
+  }
+  message?: string
+}

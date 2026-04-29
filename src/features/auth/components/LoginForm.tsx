@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState } from 'react'
 import { login } from '@/features/auth/actions'
 import type { LoginFormState } from '@/features/auth/types'
@@ -64,6 +65,13 @@ export function LoginForm() {
 
       <p className="text-center text-xs text-gray-500">
         테스트 계정: admin@example.com / password123
+      </p>
+
+      <p className="text-center text-sm text-gray-500">
+        계정이 없으신가요?{' '}
+        <Link href="/signup" className="text-blue-600 hover:underline">
+          회원가입
+        </Link>
       </p>
     </form>
   )
