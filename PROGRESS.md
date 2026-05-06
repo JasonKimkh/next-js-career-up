@@ -17,6 +17,10 @@
 | 5. Performance | 25% | `[~]` |
 | 6. Tests | 100% | `[x]` |
 | 7. Workspace 기능 | 100% | `[x]` |
+| 8. Signup 테스트 | 100% | `[x]` |
+| 9. CI/CD (GitHub Actions) | 100% | `[x]` |
+| 10. DB 연동 (Prisma) | 0% | `[ ]` |
+| 11. E2E 테스트 (Playwright) | 0% | `[ ]` |
 
 ---
 
@@ -371,6 +375,118 @@
 | 2026-04-29 | InviteForm — invalidateQueries 이중 트리거 | Server Action(`inviteMember`) 성공 후 `useEffect`에서 `queryClient.invalidateQueries`를 추가로 호출. Server Action은 React Query 캐시를 알지 못하므로, 클라이언트 측에서 반드시 무효화 트리거 필요. |
 | 2026-04-29 | Workspace API — 인메모리 스토어 | `/api/workspace/members/route.ts`의 members 배열은 모듈 레벨 변수. HMR/재시작 시 초기화. 실제 DB 연동 시 교체 대상. tasks와 동일한 패턴. |
 | 2026-04-29 | WorkspacePage 서버 컴포넌트 fetch | `/workspace` 페이지는 Server Component에서 직접 `fetch('/api/workspace')`로 초기 데이터를 받아 `WorkspaceSettings`의 `defaultValue`에 전달. 클라이언트의 첫 렌더링 시 데이터가 이미 채워져 있음 (CLS 방지). |
+
+---
+
+---
+
+## Phase 8 — Signup 테스트
+
+> **목표:** SignupForm 컴포넌트 테스트로 Auth 테스트 커버리지 완성
+> **선행 조건:** Phase 6(Tests) 완료
+
+### 8-1. MSW 핸들러 추가
+- [x] `src/tests/msw/handlers.ts` — signup 액션은 서버 액션이므로 MSW 불필요, vi.mock으로 처리
+
+### 8-2. SignupForm 컴포넌트 테스트
+- [x] `src/features/auth/tests/SignupForm.test.tsx`
+  - [x] 4개 필드 + 제출 버튼 렌더링 확인
+  - [x] 이름 2자 미만 유효성 검사 오류 표시
+  - [x] 이메일 형식 오류 표시
+  - [x] 비밀번호 8자 미만 오류 표시
+  - [x] 비밀번호 불일치 오류 표시
+  - [x] 중복 이메일 서버 오류 표시
+  - [x] pending 상태에서 버튼 비활성화 확인
+
+---
+
+## Phase 9 — CI/CD (GitHub Actions)
+
+> **목표:** PR 마다 lint · type-check · test 자동 실행
+> **선행 조건:** Phase 8 완료
+
+### 9-1. 워크플로 파일
+- [x] `.github/workflows/ci.yml`
+  - [x] `push` / `pull_request` 트리거 (main, feature/*)
+  - [x] Node.js 설치 (LTS)
+  - [x] `npm ci` 의존성 설치
+  - [x] `npm run lint` — ESLint
+  - [x] `npx tsc --noEmit` — TypeScript 타입 체크
+  - [x] `npm run test:run` — Vitest 단일 실행
+
+### 9-2. package.json 스크립트 확인
+- [x] `lint` 스크립트 이미 존재 확인
+
+---
+
+## Phase 10 — DB 연동 (Prisma)
+
+> **목표:** 인메모리 placeholder를 실제 DB(SQLite dev / PostgreSQL prod)로 교체
+> **선행 조건:** Phase 9 완료
+
+### 10-1. 패키지 설치
+- [ ] `prisma` 설치 (dev)
+- [ ] `@prisma/client` 설치
+
+### 10-2. Prisma 스키마 설계
+- [ ] `prisma/schema.prisma`
+  - [ ] `User` — id, email, name, passwordHash, role, createdAt
+  - [ ] `Task` — id, title, description, status, priority, assigneeId, workspaceId, dueDate, createdAt, updatedAt
+  - [ ] `Workspace` — id, name, description, ownerId, createdAt, updatedAt
+  - [ ] `WorkspaceMember` — id, workspaceId, userId, role, joinedAt
+
+### 10-3. DB 클라이언트 설정
+- [ ] `src/lib/prisma.ts` — PrismaClient 싱글톤 (dev HMR 안전)
+- [ ] `.env` — `DATABASE_URL="file:./dev.db"` (SQLite)
+- [ ] `prisma migrate dev --name init` 실행
+
+### 10-4. API 라우트 교체
+- [ ] `src/app/api/tasks/route.ts` — `src/lib/db.ts` 인메모리 → Prisma 쿼리
+- [ ] `src/app/api/tasks/[id]/route.ts` — Prisma 쿼리
+- [ ] `src/app/api/workspace/route.ts` — Prisma 쿼리
+- [ ] `src/app/api/workspace/members/route.ts` — Prisma 쿼리
+- [ ] `src/app/api/workspace/members/[memberId]/route.ts` — Prisma 쿼리
+
+### 10-5. Auth 연동
+- [ ] `src/features/auth/actions/index.ts`
+  - [ ] `signup` — Prisma `user.create` (bcrypt 해싱)
+  - [ ] `login` — Prisma `user.findUnique` + bcrypt 비교
+- [ ] `bcryptjs` 설치
+
+### 10-6. 시드 데이터
+- [ ] `prisma/seed.ts` — 기본 워크스페이스 + 샘플 태스크
+
+---
+
+## Phase 11 — E2E 테스트 (Playwright)
+
+> **목표:** 실제 브라우저에서 핵심 유저 플로우 검증
+> **선행 조건:** Phase 10 완료
+
+### 11-1. 패키지 설치
+- [ ] `@playwright/test` 설치
+- [ ] `npx playwright install chromium` 브라우저 설치
+
+### 11-2. 설정
+- [ ] `playwright.config.ts` — baseURL, test 디렉토리, 브라우저 설정
+
+### 11-3. 테스트 파일
+- [ ] `e2e/auth.spec.ts`
+  - [ ] 회원가입 성공 → `/tasks` 리다이렉트
+  - [ ] 중복 이메일 오류 표시
+  - [ ] 로그인 성공 → `/tasks` 리다이렉트
+  - [ ] 잘못된 자격증명 오류 표시
+- [ ] `e2e/tasks.spec.ts`
+  - [ ] 로그인 → Task 목록 표시
+  - [ ] Task 생성 (멀티스텝 폼) → 목록에 반영
+  - [ ] Task 삭제 → 목록에서 제거
+- [ ] `e2e/workspace.spec.ts`
+  - [ ] 워크스페이스 이름 수정 → 저장 확인
+  - [ ] 멤버 초대 → 목록 반영
+
+### 11-4. CI 통합
+- [ ] `.github/workflows/ci.yml` — `npm run test:e2e` 스텝 추가
+- [ ] `package.json` — `"test:e2e": "playwright test"` 스크립트 추가
 
 ---
 

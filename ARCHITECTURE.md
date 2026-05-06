@@ -13,7 +13,10 @@
 | Form | React Hook Form + Zod |
 | Realtime | WebSocket |
 | Virtualization | TanStack Virtual (100개 이상 목록) |
-| Test | Vitest + Testing Library + MSW |
+| Test (Unit/Component/Integration) | Vitest + Testing Library + MSW |
+| Test (E2E) | Playwright |
+| Database | Prisma ORM + SQLite (dev) / PostgreSQL (prod) |
+| CI/CD | GitHub Actions |
 
 ---
 
@@ -218,8 +221,33 @@ queryClient.invalidateQueries()   ← 캐시 무효화 → UI 자동 갱신
 | Unit | Vitest + `renderHook` | 커스텀 훅 |
 | Component | Testing Library + `user-event` | UI 컴포넌트 |
 | Integration | React Query + MSW | API 연동 |
+| E2E | Playwright | 실제 브라우저 유저 플로우 |
 
 > `fireEvent` 대신 `user-event` 사용. 구현 세부사항(내부 상태, DOM 구조)은 테스트하지 않는다.
+
+### 8. DB 레이어 (Prisma)
+
+```
+src/lib/prisma.ts         ← PrismaClient 싱글톤 (dev HMR 안전)
+prisma/schema.prisma      ← 모델 정의 (User, Task, Workspace, WorkspaceMember)
+prisma/seed.ts            ← 개발용 시드 데이터
+```
+
+- 개발: SQLite (`file:./dev.db`)
+- 운영: PostgreSQL (`DATABASE_URL` 환경변수)
+- 인메모리 placeholder(`src/lib/db.ts`)는 Prisma 연동 후 제거
+
+### 9. CI/CD
+
+```
+.github/workflows/ci.yml
+  ├─ lint       (ESLint)
+  ├─ type-check (tsc --noEmit)
+  ├─ test       (vitest run)
+  └─ e2e        (playwright test)   ← Phase 11 완료 후 활성화
+```
+
+- `push` / `pull_request` to `main`, `feature/*` 브랜치에서 트리거
 
 ---
 
